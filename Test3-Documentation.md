@@ -47,3 +47,34 @@ flye --nano-raw \
 microcitrus_australasica_nanopore.4.fastq \
 --scaffold --out-dir ../1_flye_assembly
 ```
+
+This took a LONG time! This output the following files:
+
+```
+draft_assembly.fasta
+draft.assembly.fasta.fai
+minimap.ba,
+minimap.bam.bai
+minimap.stderr
+flye.log
+params.json
+```
+
+Next, I needed to look at the stats of this assembly. To do that, I first made a new folder for the next steps and made a symbolic link to the draft assembly:
+
+```
+cd ..
+mkdir 2_flye_cleanup
+cd 2_flye_cleanup
+ln -s ../1_flye_assembly/00-assembly/*fasta .
+```
+
+I then loaded java and used bbmap to see the stats of the assembly:
+
+```
+spack load /wgx2dcw
+/sphinx_local/software/bbmap/stats.sh -Xmx20g \
+in=draft_assembly.fasta \
+> citrus_assembly_draft.stats.txt
+```
+
