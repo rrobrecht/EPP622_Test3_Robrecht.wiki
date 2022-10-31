@@ -34,18 +34,10 @@ conda create -n flye -c bioconda flye
 conda activate flye
 ```
 
-In `/pickett_shared/teaching/EPP622_Fall2022/analysis_test3/rrobrech/`:
-
-```
-mkdir 1_flye_assembly
-```
-
 To run the assembler on the data, I used the following command:
 
 ```
-flye --nano-raw \
-microcitrus_australasica_nanopore.4.fastq \
---scaffold --out-dir ../1_flye_assembly
+flye --nano-raw microcitrus_australasica_nanopore.4.fastq --scaffold --out-dir ../1_assembly_flye --threads 10
 ```
 
 This took a LONG time! This output the following files:
@@ -53,7 +45,7 @@ This took a LONG time! This output the following files:
 ```
 draft_assembly.fasta
 draft.assembly.fasta.fai
-minimap.ba,
+minimap.bam
 minimap.bam.bai
 minimap.stderr
 flye.log
@@ -78,3 +70,22 @@ in=draft_assembly.fasta \
 > citrus_assembly_draft.stats.txt
 ```
 
+Next up, BUSCO. In `/pickett_shared/teaching/EPP622_Fall2022/analysis_test3/rrobrech/`:
+
+```
+mkdir 2_flye_BUSCO
+cd 2_flye_BUSCO
+```
+
+Next, I activated BUSCO and ran it on the flye assembly.
+
+```
+conda activate busco
+busco -i ../1_assembly_flye/assembly.fasta -m genome -l embryophyta -c 6 --out Citrus_assembly.BUSCO
+conda deactivate
+```
+
+```
+/pickett_shared/software/smartdenovo/smartdenovo.pl -p citrus -c 20 microcitrus_australasica_nanopore.4.fastq > citrus.mak
+make -f citrus.mak
+```
