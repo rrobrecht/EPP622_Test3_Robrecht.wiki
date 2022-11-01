@@ -95,6 +95,6 @@ cd ..
 mkdir 4_smartdenovo_busco
 cd 4_smartdenovo_busco
 conda activate busco
-busco -i ../3_smartdenovo_assembly/citrus.fa -m genome -l embryophyta -c 10 --out smartdenovo_assembly.BUSCO
+busco -i ../3_smartdenovo_assembly/citrus.dmo.cns -m genome -l embryophyta -c 10 --out smartdenovo_assembly.BUSCO
 conda deactivate
 ```
