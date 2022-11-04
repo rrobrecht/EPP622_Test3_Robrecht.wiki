@@ -1,4 +1,4 @@
-#Acquiring Data
+# Acquiring Data
 
 For this test, I am choosing to do option 1 as most sequencing data I will gather in my research will require genome assembly. To begin, I created a folder for myself in `/pickett_shared/teaching/EPP622_Fall2022/analysis_test3/`:
 
