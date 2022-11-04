@@ -23,58 +23,6 @@ expr $(cat microcitrus_australasica_nanopore.4.fastq | wc -l) / 4
 
 The result was `253650`.
 
-Next up: Quality Control. `In /pickett_shared/teaching/EPP622_Fall2022/analysis_test3/rrobrech/`:
-
-```
-mkdir 1_longqc
-cd 1_longqc
-```
-
-```
-conda activate longqc_env
-```
-
-```
-nano longqc.sh
-```
-
-```
-python /sphinx_local/software/LongQC/longQC.py sampleqc \
--x pb-hifi \
--p 15 \
--d \ 
--o citrus_longqc \ 
-../0_raw_data/microcitrus_australasica_nanopore.4.fastq
-
-
-for f in *.fastq
-do
-    python /sphinx_local/software/LongQC/longQC.py sampleqc \
-    -o ${f%%_m*}_output \ 
-    -x pb-hifi \
-    -p 15 \
-    -d \ 
-    $f 
-done
-```
-conda deactivate
-``` 
-python /pickett_shared/teaching/EPP622_Fall2022/analysis_test3/zsmith10/1_longqc/LongQC/longQC.py sampleqc \
-    -x ont-ligation \
-    -p 10 \
-    -d \
-    -o microcitrus_australasica_nanopore.4_longqc_output \
-    microcitrus_australasica_nanopore.4.fastq
-
-
-
-
-```
-scp rrobrech@sphinx.ag.utk.edu:/pickett_shared/teaching/EPP622_Fall2022/analysis_test3/rrobrech/1_longqc/'*html' .
-```
-
-python /sphinx_local/software/LongQC/longQC.py sampleqc -x pb-hifi -p 15 -d -o citrus_longqc ../0_raw_data/microcitrus_australasica_nanopore.4.fastq
-
 Data in metaphorical hand, it was time to try out the first genome assembly software.
 
 # Part 1: Flye
@@ -82,37 +30,30 @@ Data in metaphorical hand, it was time to try out the first genome assembly soft
 First step is to install Flye, create the environment, and activate it. To do that, I ran the following code:
 
 ```
-
 conda install flye
 conda create -n flye -c bioconda flye
 conda activate flye
 ```
 
-To run the assembler on the data, I used the following command:
+To run the assembler on the data, I used the following command in:
 
 ```
-flye --nano-raw microcitrus_australasica_nanopore.4.fastq --scaffold --out-dir ../2_assembly_flye --threads 10
+flye --nano-raw microcitrus_australasica_nanopore.4.fastq --scaffold --out-dir ../1_assembly_flye --threads 10
+conda deactivate
 ```
 
-This took a LONG time!
+The first argument, `--nano-raw` specifies what type of data that `.fastq` file is. In this case, it's data from a nanopore sequencer with a high error rate. `--scaffold` specifies that this assembly should use scaffolds. `--out-dir` specifies the directory the results should output in. In this case, I'm creating a new dirrectory in `/pickett_shared/teaching/EPP622_Fall2022/analysis_test3/rrobrech` for the assembly. Finally, `--threads` specifies the number of threads.
 
-Next, I needed to look at the stats of this assembly. To do that, I first made a new folder for the next steps and made a symbolic link to the draft assembly:
-
-```
-cd ..
-mkdir 2_flye_cleanup
-cd 2_flye_cleanup
-ln -s ../1_flye_assembly/00-assembly/*fasta .
-```
-
-I then loaded java and used bbmap to see the stats of the assembly:
+This took a bit to run. Afterwards, I needed to get some stats on the assembly. To do this, I used bbmap:
 
 ```
 spack load /wgx2dcw
 /sphinx_local/software/bbmap/stats.sh -Xmx20g \
-in=draft_assembly.fasta \
-> citrus_assembly_draft.stats.txt
+in=assembly.fasta \
+> flye_assembly.stats.txt
 ```
+
+Using `cat`, I examined the assembly and took a screenshot, which can be found in the accompanying word document.
 
 Next up, BUSCO. In `/pickett_shared/teaching/EPP622_Fall2022/analysis_test3/rrobrech/`:
 
@@ -129,21 +70,52 @@ busco -i ../1_assembly_flye/assembly.fasta -m genome -l embryophyta -c 6 --out C
 conda deactivate
 ```
 
+In this BUSCO, I specified that this was a genome with `-m` and specified the reference genome, embryophyta, with `-l`. 
+
+I used 6 cores here instead of the 4 we used in the lab because the server wasn't too busy and I'm impatient. I found the BUSCO scores in a file, `short_summary.specific.embryophyta_odb10.Citrus_assembly.BUSCO.txt`, in `/pickett_shared/teaching/EPP622_Fall2022/analysis_test3/rrobrech/2_flye_busco/Citrus_assembly.BUSCO`. I called that file with `cat` and took a screenshot for the Word doc.
+
+# Part 2: Smartdenovo
+
+Time for another assembler. To start, in `/pickett_shared/teaching/EPP622_Fall2022/analysis_test3/rrobrech`:
+
 ```
-mkdir 4_smartdenovo_assembly
-cd 4_smartdenovo_assembly
+mkdir 3_smartdenovo_assembly
+cd 3_smartdenovo_assembly
 ```
+
+Smartdenovo is already installed on the server, so I called the program from where it's installed with this code:
 
 ```
 /pickett_shared/software/smartdenovo/smartdenovo.pl -p citrus -c 20 microcitrus_australasica_nanopore.4.fastq > citrus.mak
 make -f citrus.mak
 ```
 
+The first line of code creates a file that the second line of code runs. The `-p` flag names all of the outputs files (I chose citrus due to the fact that these sequences are from a citrus plant), and the -c flag specifies the number of cores.
+
+The completed assembly was found in `citrus.dmo.cns`. This was confusing for me at first as I incorrectly assumed that the `.fa` file would have the assembly. In trying to use that, I created a sort of eternal BUSCO that only stopped running when the server auto-logged me out.
+
+Using the CORRECT assembly file, I used bbmap for the stats:
+
+```
+spack load /wgx2dcw
+/sphinx_local/software/bbmap/stats.sh -Xmx20g \
+in=citrus.dmo.cns \
+> smartdenovo_assembly.stats.txt
+```
+
+Again, with `cat smartdenovo_assembly.stats.txt`, I called the file and took a screenshot.
+
+On to the BUSCO!
+
+Similar arguments to last time, except with the files from smartdenovo. Also, I used 10 cores because the server was practically dead when I ran it.
+
 ```
 cd ..
-mkdir 5_smartdenovo_busco
-cd 5_smartdenovo_busco
+mkdir 4_smartdenovo_busco
+cd 4_smartdenovo_busco
 conda activate busco
-busco -i ../4_smartdenovo_assembly/citrus.dmo.cns -m genome -l embryophyta -c 10 --out smartdenovo_assembly.BUSCO
+busco -i ../3_smartdenovo_assembly/citrus.dmo.cns -m genome -l embryophyta -c 10 --out smartdenovo_assembly.BUSCO
 conda deactivate
 ```
+
+After this completed, I called the `smartdenovo_assembly.BUSCO` file and took a screenshot. See the Word doc for the results!
